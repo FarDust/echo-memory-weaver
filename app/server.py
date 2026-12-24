@@ -4,7 +4,7 @@ from langserve import add_routes
 from langchain_core.runnables import Runnable
 from pydantic import BaseModel
 from langchain_openai.chat_models import ChatOpenAI
-from langchain import hub
+from langchain_classic import hub
 from pathlib import Path
 
 from app.tools.sentiments_parser.definition import SentimentsParserTool
