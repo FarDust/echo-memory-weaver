@@ -12,11 +12,13 @@ The Poetry environment took 6.4 GB, mostly PyTorch and its CUDA packages. Nothin
 - `torch` and `transformers` are optional: `--extra cpu` or `--extra cuda`.
 - `langchain-chroma`, `aioboto3`, `ollama` and `cython` are removed, because no code uses them.
 - `graspologic` is excluded. Its newest release needs `numpy<2` and Python below 3.13. `nano-graphrag` imports it only in `NetworkXStorage`, and this app uses Neo4j.
+- The `/hello` prompt lives in `app/prompts/assumption_checker.py`. `langsmith` 0.18 refuses public hub prompts by default, because their author can change them.
 
 ## Alternatives
 
 - Keep PyTorch as a normal dependency: several GB for code that does not use it.
 - Stay on Python 3.12 with `numpy<2` to keep `graspologic`: this blocks current pandas and shared versions.
+- Allow the public prompt with `dangerously_pull_public_prompt`: the server would still need the network at start-up and trust someone else's text.
 
 ## Consequences
 
