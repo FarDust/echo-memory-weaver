@@ -4,9 +4,9 @@ from langserve import add_routes
 from langchain_core.runnables import Runnable
 from pydantic import BaseModel
 from langchain_openai.chat_models import ChatOpenAI
-from langchain import hub
 from pathlib import Path
 
+from app.prompts.assumption_checker import ASSUMPTION_CHECKER_TEMPLATE
 from app.tools.sentiments_parser.definition import SentimentsParserTool
 from app.tools.nano_graph_rag import NanoGraphRAGInterface
 from app.tools.text_ingestor import NoteIngestTool
@@ -25,8 +25,7 @@ async def redirect_root_to_docs():
 
 
 def sample_chain() -> Runnable:
-    prompt = hub.pull("smithing-gold/assumption-checker")
-    return prompt | ChatOpenAI(name="gpt-4o-mini")
+    return ASSUMPTION_CHECKER_TEMPLATE | ChatOpenAI(name="gpt-4o-mini")
 
 
 base_context = Path("assets/personal/gabriel.md").read_text(encoding="utf-8")

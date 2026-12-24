@@ -2,10 +2,19 @@
 
 ## Installation
 
-Install the LangChain CLI if you haven't yet
+Install [uv](https://docs.astral.sh/uv/getting-started/installation/), then create the environment. It uses Python 3.13 and includes the LangChain CLI.
 
 ```bash
-pip install -U langchain-cli
+uv sync
+```
+
+`hnswlib` is compiled during the install, so a C++ compiler is needed (`build-essential` on Debian and Ubuntu).
+
+The app does not use PyTorch. For code that runs local models, add PyTorch and Transformers with one of these extras:
+
+```bash
+uv sync --extra cpu   # CPU build
+uv sync --extra cuda  # CUDA 13.2 build, several GB larger
 ```
 
 ## Adding packages
@@ -13,21 +22,28 @@ pip install -U langchain-cli
 ```bash
 # adding packages from 
 # https://github.com/langchain-ai/langchain/tree/master/templates
-langchain app add $PROJECT_NAME
+uv run langchain app add $PROJECT_NAME
 
 # adding custom GitHub repo packages
-langchain app add --repo $OWNER/$REPO
+uv run langchain app add --repo $OWNER/$REPO
 # or with whole git string (supports other git providers):
-# langchain app add git+https://github.com/hwchase17/chain-of-verification
+# uv run langchain app add git+https://github.com/hwchase17/chain-of-verification
 
 # with a custom api mount point (defaults to `/{package_name}`)
-langchain app add $PROJECT_NAME --api_path=/my/custom/path/rag
+uv run langchain app add $PROJECT_NAME --api_path=/my/custom/path/rag
+```
+
+The LangChain CLI registers packages only in Poetry projects. Answer no when it offers `pip install`, then add the package yourself:
+
+```bash
+uv add --editable ./packages/$PACKAGE_NAME
 ```
 
 Note: you remove packages by their api path
 
 ```bash
-langchain app remove my/custom/path/rag
+uv run langchain app remove my/custom/path/rag
+uv remove $PACKAGE_NAME
 ```
 
 ## Setup LangSmith (Optional)
@@ -45,7 +61,7 @@ export LANGCHAIN_PROJECT=<your-project>  # if not specified, defaults to "defaul
 ## Launch LangServe
 
 ```bash
-langchain serve
+uv run langchain serve
 ```
 
 ## Running in Docker

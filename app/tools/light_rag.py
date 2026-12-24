@@ -1,4 +1,7 @@
+import asyncio
+
 from lightrag import LightRAG, QueryParam
+from lightrag.base import DocStatus
 from lightrag.utils import EmbeddingFunc
 from pathlib import Path
 import numpy as np
@@ -96,6 +99,30 @@ class LightRAGInterface(BaseTool):
         embeddings = await self.ingest_tool.ainvoke(input=texts)
         return np.array(embeddings)
 
+    async def _insert_or_query(self, rag: LightRAG, texts: list[str]) -> list[str]:
+        # Since LightRAG 1.x the caller opens and closes the storages, and a
+        # failed document is recorded in its status instead of being raised.
+        await rag.initialize_storages()
+        try:
+            if not self.insert_mode:
+                return [
+                    await rag.aquery(text, param=QueryParam(mode="global"))
+                    for text in texts
+                ]
+            track_id = await rag.ainsert(texts)
+            documents = await rag.aget_docs_by_track_id(track_id)
+            failed = {
+                doc_id: document.error_msg
+                for doc_id, document in documents.items()
+                if document.status == DocStatus.FAILED
+                and not document.metadata.get("is_duplicate")
+            }
+            if failed:
+                raise RuntimeError(f"LightRAG could not insert documents: {failed}")
+            return ["Inserted"]
+        finally:
+            await rag.finalize_storages()
+
     def _run(
         self,
         texts: list[str],
@@ -107,19 +134,11 @@ class LightRAGInterface(BaseTool):
         db_path.mkdir(parents=True, exist_ok=True)
 
         rag = LightRAG(
-            working_dir=db_path,
+            working_dir=str(db_path),
             llm_model_func=self.inference_model_langchain_adapter(),
             embedding_func=EmbeddingFunc(
                 embedding_dim=1536, max_token_size=819, func=self.embedding_adapter
             ),
         )
 
-        return_texts = ["Inserted"]
-
-        if self.insert_mode:
-            rag.insert(texts)
-        else:
-            return_texts = [
-                rag.query(text, param=QueryParam(mode="global")) for text in texts
-            ]
-        return return_texts
+        return asyncio.run(self._insert_or_query(rag, texts))
